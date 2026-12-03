@@ -2,10 +2,10 @@
   "permissions": {
     "defaultMode": "bypassPermissions"
   },
-  "model": "sonnet",
+  "model": "fable",
   "statusLine": {
     "type": "command",
-    "command": "input=$(cat); printf '\\e[31m@\\e[0m\\e[33m%s\\e[36m %s\\e[0m' \"$(hostname -s)\" \"$(echo \"$input\" | jq -r '.workspace.current_dir')\""
+    "command": "input=$(cat); printf '\\e[31m@\\e[0m\\e[33m%s\\e[36m %s\\e[0m' \"$(hostname -s)\" \"$(echo \"$input\" | jq -r '.workspace.current_dir')\"; seg() { printf ' \\e[90m|\\e[0m \\e[%sm%s\\e[0m' \"$1\" \"$2\"; }; j() { echo \"$input\" | jq -r \"$1 // empty\"; }; m=$(j .model.display_name); [ -n \"$m\" ] && seg 35 \"$m\"; x=$(j .context_window.used_percentage); [ -n \"$x\" ] && seg 34 \"ctx $(printf '%.0f' \"$x\")%\"; d=$(j .workspace.current_dir); b=; [ -n \"$d\" ] && b=$(git -C \"$d\" --no-optional-locks symbolic-ref --short -q HEAD 2>/dev/null || git -C \"$d\" --no-optional-locks rev-parse --short HEAD 2>/dev/null); [ -n \"$b\" ] && seg 32 \"$b\"; f=$(j .rate_limits.five_hour.used_percentage); w=$(j .rate_limits.seven_day.used_percentage); r=; [ -n \"$f\" ] && r=\"5h $(printf '%.0f' \"$f\")%\"; [ -n \"$w\" ] && r=\"${r:+$r }7d $(printf '%.0f' \"$w\")%\"; [ -n \"$r\" ] && seg '38;5;173' \"$r\"; true"
   },
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
@@ -20,12 +20,45 @@
     "pyright-lsp@claude-plugins-official": true
   },
   "language": "French",
+  "feedbackDrafts": "off",
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
+    }
+  },
   "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
-  "voiceEnabled": true,
   "editorMode": "vim",
   "verbose": true,
   "preferredNotifChannel": "kitty",
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "voiceEnabled": true
 }
