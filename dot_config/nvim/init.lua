@@ -711,13 +711,14 @@ require("lazy").setup({
 			--  Check out: https://github.com/echasnovski/mini.nvim
 		end,
 	},
-	{ -- Highlight, edit, and navigate code
+	{ -- Highlight, edit, and navigate code. See `:help nvim-treesitter`
 		"nvim-treesitter/nvim-treesitter",
+		branch = "main",
+		lazy = false, -- The main branch does not support lazy-loading
 		build = ":TSUpdate",
-		main = "nvim-treesitter.configs", -- Sets main module to use for opts
-		-- [[ Configure Treesitter ]] See `:help nvim-treesitter`
-		opts = {
-			ensure_installed = {
+		config = function()
+			local ts = require("nvim-treesitter")
+			ts.install({
 				"python",
 				"rust",
 				"go",
@@ -731,22 +732,44 @@ require("lazy").setup({
 				"mermaid",
 				"vim",
 				"vimdoc",
-			},
-			-- Autoinstall languages that are not installed
-			auto_install = true,
-			highlight = {
-				enable = true,
-				-- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-				--  If you are experiencing weird indenting issues, add the language to
-				--  the list of additional_vim_regex_highlighting and disabled languages for indent.
-				additional_vim_regex_highlighting = { "ruby" },
-			},
-			indent = { enable = true, disable = { "ruby" } },
-		},
-		-- There are additional nvim-treesitter modules that you can use to interact
-		-- with nvim-treesitter. You should go explore a few and see what interests you:
+			})
+
+			local function start(buf, lang)
+				-- Without a highlights query, keep vim's regex highlighting
+				if not vim.treesitter.language.add(lang) or not vim.treesitter.query.get(lang, "highlights") then
+					return
+				end
+				vim.treesitter.start(buf, lang)
+				if lang == "ruby" then
+					-- Ruby depends on vim's regex highlighting system for indent rules
+					vim.bo[buf].syntax = "on"
+				elseif vim.treesitter.query.get(lang, "indents") then
+					vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+				end
+			end
+
+			local available = ts.get_available()
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("treesitter-start", { clear = true }),
+				callback = function(args)
+					local lang = vim.treesitter.language.get_lang(args.match)
+					if not lang then
+						return
+					end
+					if vim.treesitter.language.add(lang) or not vim.list_contains(available, lang) then
+						start(args.buf, lang)
+						return
+					end
+					-- Autoinstall languages that are not installed
+					ts.install(lang):await(vim.schedule_wrap(function(err)
+						if not err and vim.api.nvim_buf_is_valid(args.buf) then
+							start(args.buf, lang)
+						end
+					end))
+				end,
+			})
+		end,
 		--TODO:
-		--    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
 		--    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
 		--    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
 	},
